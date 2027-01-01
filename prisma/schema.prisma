@@ -1,0 +1,454 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  owner
+  admin
+  manager
+  marketer
+  sales
+  viewer
+}
+
+enum SocialPlatform {
+  instagram
+  facebook
+  whatsapp
+  linkedin
+  tiktok
+  twitter
+  other
+}
+
+enum SocialAccountStatus {
+  active
+  inactive
+  error
+}
+
+enum PublicationFormat {
+  image
+  video
+  carousel
+  reel
+  story
+  text
+  link
+}
+
+enum PublicationStatus {
+  draft
+  scheduled
+  publishing
+  published
+  failed
+  archived
+}
+
+enum PublicationObjective {
+  awareness
+  engagement
+  leads
+  sales
+  retention
+}
+
+enum CampaignStatus {
+  draft
+  active
+  paused
+  completed
+}
+
+enum ContactStatus {
+  new
+  contacted
+  qualified
+  disqualified
+  customer
+}
+
+enum LeadTemperature {
+  cold
+  warm
+  hot
+}
+
+enum InteractionChannel {
+  instagram_dm
+  instagram_comment
+  facebook_message
+  facebook_comment
+  whatsapp
+  linkedin_message
+  linkedin_comment
+  tiktok_comment
+  email
+  manual
+}
+
+enum InteractionType {
+  message
+  comment
+  mention
+  reaction
+  email
+  manual_note
+}
+
+enum InteractionDirection {
+  inbound
+  outbound
+}
+
+enum Intent {
+  purchase_interest
+  price_inquiry
+  support_request
+  complaint
+  general_question
+  spam
+  compliment
+  referral
+  unknown
+}
+
+enum Sentiment {
+  positive
+  neutral
+  negative
+}
+
+enum Urgency {
+  high
+  medium
+  low
+}
+
+enum OpportunityStage {
+  new
+  contacted
+  qualified
+  proposal
+  negotiation
+  won
+  lost
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+enum AIInsightType {
+  contact_summary
+  lead_score
+  next_best_action
+  reply_suggestion
+  campaign_idea
+  weekly_report
+}
+
+// ─── Core ─────────────────────────────────────────────────────────────────────
+
+model Organization {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  sector        String?
+  webhookSecret String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  memberships     Membership[]
+  socialAccounts  SocialAccount[]
+  campaigns       Campaign[]
+  publications    Publication[]
+  contacts        Contact[]
+  interactions    Interaction[]
+  opportunities   Opportunity[]
+  tasks           Task[]
+  aiInsights      AIInsight[]
+  sectorTemplates SectorTemplate[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String?
+  authProvider String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships        Membership[]
+  ownedOpportunities Opportunity[] @relation("OpportunityOwner")
+  ownedTasks         Task[]        @relation("TaskOwner")
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  userId         String
+  organizationId String
+  role           MembershipRole @default(sales)
+  createdAt      DateTime       @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}
+
+// ─── Social ───────────────────────────────────────────────────────────────────
+
+model SocialAccount {
+  id             String              @id @default(cuid())
+  organizationId String
+  platform       SocialPlatform
+  handle         String
+  displayName    String?
+  status         SocialAccountStatus @default(active)
+  externalId     String?
+  pageId         String?
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  metadata       Json?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  publications Publication[]
+  interactions Interaction[]
+
+  @@index([organizationId, platform])
+}
+
+// ─── Content ──────────────────────────────────────────────────────────────────
+
+model Campaign {
+  id             String         @id @default(cuid())
+  organizationId String
+  name           String
+  objective      String?
+  startDate      DateTime?
+  endDate        DateTime?
+  status         CampaignStatus @default(draft)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  publications Publication[]
+}
+
+model Publication {
+  id              String               @id @default(cuid())
+  organizationId  String
+  campaignId      String?
+  socialAccountId String?
+  title           String?
+  body            String
+  format          PublicationFormat    @default(text)
+  objective       PublicationObjective @default(awareness)
+  status          PublicationStatus    @default(draft)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  url             String?
+  linkUrl         String?
+  mediaUrl        String?
+  externalId      String?
+  lastError       String?
+  publishAttempts Int                  @default(0)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  organization  Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign      Campaign?          @relation(fields: [campaignId], references: [id])
+  socialAccount SocialAccount?     @relation(fields: [socialAccountId], references: [id])
+  metrics       PublicationMetric[]
+  interactions  Interaction[]
+  opportunities Opportunity[]      @relation("SourcePublication")
+
+  @@index([organizationId, externalId])
+  @@index([status, scheduledAt])
+}
+
+model PublicationMetric {
+  id                     String   @id @default(cuid())
+  publicationId          String
+  impressions            Int      @default(0)
+  reach                  Int      @default(0)
+  likes                  Int      @default(0)
+  comments               Int      @default(0)
+  shares                 Int      @default(0)
+  saves                  Int      @default(0)
+  clicks                 Int      @default(0)
+  messagesGenerated      Int      @default(0)
+  leadsGenerated         Int      @default(0)
+  opportunitiesGenerated Int      @default(0)
+  revenueAttributed      Decimal  @default(0) @db.Decimal(12, 2)
+  metricDate             DateTime @default(now())
+
+  publication Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+}
+
+// ─── CRM ──────────────────────────────────────────────────────────────────────
+
+model Contact {
+  id                String          @id @default(cuid())
+  organizationId    String
+  name              String
+  company           String?
+  email             String?
+  phone             String?
+  sourcePlatform    SocialPlatform?
+  sourceHandle      String?
+  status            ContactStatus   @default(new)
+  leadTemperature   LeadTemperature @default(cold)
+  score             Int             @default(0)
+  summary           String?
+  lastInteractionAt DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  interactions  Interaction[]
+  opportunities Opportunity[]
+  tasks         Task[]
+
+  @@index([organizationId, sourcePlatform, sourceHandle])
+}
+
+model Interaction {
+  id                     String               @id @default(cuid())
+  organizationId         String
+  contactId              String?
+  publicationId          String?
+  socialAccountId        String?
+  channel                InteractionChannel
+  type                   InteractionType      @default(message)
+  content                String
+  direction              InteractionDirection @default(inbound)
+  externalId             String?
+  conversationExternalId String?
+  handledAt              DateTime?
+  receivedAt             DateTime             @default(now())
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contact       Contact?             @relation(fields: [contactId], references: [id])
+  publication   Publication?         @relation(fields: [publicationId], references: [id])
+  socialAccount SocialAccount?       @relation(fields: [socialAccountId], references: [id])
+  analysis      InteractionAnalysis?
+
+  @@unique([organizationId, externalId])
+  @@index([organizationId, conversationExternalId])
+  @@index([organizationId, receivedAt])
+}
+
+model InteractionAnalysis {
+  id              String    @id @default(cuid())
+  interactionId   String    @unique
+  intent          Intent    @default(unknown)
+  sentiment       Sentiment @default(neutral)
+  urgency         Urgency   @default(low)
+  buyingSignal    Boolean   @default(false)
+  suggestedAction String?
+  suggestedReply  String?
+  confidence      Float     @default(0)
+  model           String?
+  promptVersion   String?
+  createdAt       DateTime  @default(now())
+
+  interaction Interaction @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+}
+
+model Opportunity {
+  id                  String           @id @default(cuid())
+  organizationId      String
+  contactId           String
+  title               String
+  serviceInterest     String?
+  valueEstimated      Decimal?         @db.Decimal(12, 2)
+  stage               OpportunityStage @default(new)
+  probability         Int              @default(10)
+  sourcePublicationId String?
+  sourcePlatform      SocialPlatform?
+  nextAction          String?
+  nextActionAt        DateTime?
+  ownerId             String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contact           Contact      @relation(fields: [contactId], references: [id])
+  sourcePublication Publication? @relation("SourcePublication", fields: [sourcePublicationId], references: [id])
+  owner             User?        @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  tasks             Task[]
+}
+
+model Task {
+  id             String     @id @default(cuid())
+  organizationId String
+  contactId      String?
+  opportunityId  String?
+  ownerId        String?
+  title          String
+  description    String?
+  dueAt          DateTime?
+  status         TaskStatus @default(pending)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contact      Contact?     @relation(fields: [contactId], references: [id])
+  opportunity  Opportunity? @relation(fields: [opportunityId], references: [id])
+  owner        User?        @relation("TaskOwner", fields: [ownerId], references: [id])
+}
+
+// ─── AI ───────────────────────────────────────────────────────────────────────
+
+model AIInsight {
+  id             String        @id @default(cuid())
+  organizationId String
+  entityType     String
+  entityId       String
+  type           AIInsightType
+  input          Json
+  output         Json
+  model          String?
+  promptVersion  String?
+  acceptedByUser Boolean?
+  createdAt      DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+}
+
+// ─── Templates ────────────────────────────────────────────────────────────────
+
+model SectorTemplate {
+  id                   String   @id @default(cuid())
+  organizationId       String?
+  name                 String
+  sector               String
+  defaultPipeline      Json     @default("[]")
+  defaultTags          Json     @default("[]")
+  defaultQuestions     Json     @default("[]")
+  defaultReplies       Json     @default("[]")
+  defaultCampaignIdeas Json     @default("[]")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id])
+}
