@@ -5,8 +5,9 @@ import { getOrg } from "@/lib/tenant"
 import OpenAI from "openai"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 const PROMPT_VERSION = "v1.0"
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const responseSchema = z.object({
   summary:    z.string().max(1000).catch(""),
@@ -63,6 +64,7 @@ ${oppText || "Sin oportunidades"}
 Responde ÚNICAMENTE con JSON:
 { "summary": "resumen en 2-3 frases", "nextAction": "próxima acción concreta en 1 frase" }`
 
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   const completion = await client.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],

@@ -5,8 +5,9 @@ import { getOrg } from "@/lib/tenant"
 import OpenAI from "openai"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 const PROMPT_VERSION = "v1.0"
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const responseSchema = z.object({
   action:     z.string().max(300).catch("Revisar el contacto"),
@@ -86,6 +87,7 @@ Responde ÚNICAMENTE con JSON:
   "channel": "canal recomendado para la acción (instagram, whatsapp, email, llamada, etc.)"
 }`
 
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   const completion = await client.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],

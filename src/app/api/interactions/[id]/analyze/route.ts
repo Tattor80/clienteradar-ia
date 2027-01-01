@@ -6,9 +6,9 @@ import { isInternalRequest } from "@/lib/request-security"
 import OpenAI from "openai"
 import { z } from "zod"
 
-const PROMPT_VERSION = "v1.0"
+export const dynamic = "force-dynamic"
 
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+const PROMPT_VERSION = "v1.0"
 
 // Validates and sanitizes the AI response before touching the database
 const aiResponseSchema = z.object({
@@ -54,6 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   "confidence": 0.0-1.0
 }`
 
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   const completion = await client.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [

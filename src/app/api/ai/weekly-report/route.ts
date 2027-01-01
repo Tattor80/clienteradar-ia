@@ -5,8 +5,9 @@ import { getOrg } from "@/lib/tenant"
 import OpenAI from "openai"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 const PROMPT_VERSION = "v1.0"
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const reportSchema = z.object({
   headline:      z.string().max(200).catch("Informe semanal"),
@@ -72,6 +73,7 @@ Responde ÚNICAMENTE con JSON:
   "opportunityOfWeek": "la oportunidad más importante de la semana y por qué"
 }`
 
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   const completion = await client.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],

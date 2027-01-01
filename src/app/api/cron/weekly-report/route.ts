@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma"
 import OpenAI from "openai"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 // Protected: only Vercel Cron or services with CRON_SECRET can call this
 export async function GET(req: NextRequest) {
   const secret = req.headers.get("x-cron-secret") ?? req.nextUrl.searchParams.get("secret")

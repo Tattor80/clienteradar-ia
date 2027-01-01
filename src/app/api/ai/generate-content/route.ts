@@ -4,8 +4,9 @@ import { getOrg } from "@/lib/tenant"
 import OpenAI from "openai"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 const PROMPT_VERSION = "v1.0"
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const inputSchema = z.object({
   topic:       z.string().min(2).max(300),
@@ -80,6 +81,7 @@ Responde ÚNICAMENTE con JSON:
   "postingTip": "consejo de publicación"
 }`
 
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   const completion = await client.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],
