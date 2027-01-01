@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { Suspense, useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { signIn } from "next-auth/react"
 
 export const dynamic = "force-dynamic"
 
-export default function SsoPage() {
+function SsoInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const attempted = useRef(false)
@@ -37,5 +37,19 @@ export default function SsoPage() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-50">
       <p className="text-sm text-zinc-500">Iniciando sesión…</p>
     </div>
+  )
+}
+
+export default function SsoPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-zinc-50">
+          <p className="text-sm text-zinc-500">Cargando…</p>
+        </div>
+      }
+    >
+      <SsoInner />
+    </Suspense>
   )
 }
