@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { signIn } from "next-auth/react"
 
+export const dynamic = "force-dynamic"
+
 export default function SsoPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
